@@ -1,0 +1,13 @@
+"use server";
+import {prisma} from "@/lib/prisma";
+import {requireSession} from "@/lib/session";
+import {storeSchema,categorySchema,productSchema} from "@/schemas/catalog";
+import {revalidatePath} from "next/cache";
+import {Prisma} from "@prisma/client";
+export type Result={ok:boolean;message:string};
+const fail=(message:string):Result=>({ok:false,message});
+const success=(message:string):Result=>({ok:true,message});
+function error(e:unknown){if(e instanceof Prisma.PrismaClientKnownRequestError){if(e.code==="P2002")return fail("Nome ou endereço já utilizado.");if(e.code==="P2003")return fail("Registro possui vínculos ou categoria inválida.");}return fail("Não foi possível concluir a operação.");}
+function refresh(){revalidatePath("/dashboard","layout");revalidatePath("/catalogo/[slug]","layout");}
+export async function saveStore(_:Result,f:FormData):Promise<Result>{const s=await requireSession();const d=storeSchema.safeParse(Object.fromEntries(f));if(!d.success)return fail("Informe nome e endereço válido (letras minúsculas, números e hífens).");try{await prisma.store.upsert({where:{userId:s.user.id},create:{...d.data,userId:s.user.id},update:d.data});refresh();return success("Loja salva!");}catch(e){return error(e);}}
+export async function mutate(kind:"category"|"product",operation:"save"|"delete",id:string|null,_:Result,f:FormData):Promise<Result>{const s=await requireSession();const store=await prisma.store.findUnique({where:{userId:s.user.id}});if(!store)return fail("Configure sua loja primeiro.");const storeId=store.id;try{if(operation==="delete"){if(!id)return fail("Registro inválido.");const r=kind==="category"?await prisma.category.deleteMany({where:{id,storeId}}):await prisma.product.deleteMany({where:{id,storeId}});if(!r.count)return fail("Registro não encontrado.");}else if(kind==="category"){const d=categorySchema.safeParse(Object.fromEntries(f));if(!d.success)return fail("Informe um nome de categoria válido.");if(id){const r=await prisma.category.updateMany({where:{id,storeId},data:d.data});if(!r.count)return fail("Categoria não encontrada.");}else await prisma.category.create({data:{...d.data,storeId}});}else{const d=productSchema.safeParse(Object.fromEntries(f));if(!d.success)return fail("Confira nome, descrição, preço, categoria, foto e status.");if(!await prisma.category.findFirst({where:{id:d.data.categoryId,storeId}}))return fail("Categoria inválida.");const data={...d.data,imageUrl:d.data.imageUrl||null};if(id){const r=await prisma.product.updateMany({where:{id,storeId},data});if(!r.count)return fail("Produto não encontrado.");}else await prisma.product.create({data:{...data,storeId}});}refresh();return success(operation==="delete"?"Registro excluído!":"Registro salvo!");}catch(e){return error(e);}}
