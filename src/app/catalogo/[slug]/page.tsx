@@ -1,2 +1,85 @@
-import {prisma} from "@/lib/prisma";import {notFound} from "next/navigation";import {Card} from "@/components/ui/card";import {Input} from "@/components/ui/input";import {Button} from "@/components/ui/button";import Link from "next/link";
-export default async function Page({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{q?:string;categoria?:string}>}){const {slug}=await params;const filters=await searchParams;const q=typeof filters.q==="string"?filters.q.slice(0,120):"";const category=typeof filters.categoria==="string"?filters.categoria:"";const store=await prisma.store.findUnique({where:{slug},include:{categories:true,products:{where:{status:"PUBLISHED",...(q?{name:{contains:q,mode:"insensitive"}}:{}),...(category?{categoryId:category}:{})},orderBy:{name:"asc"}}}});if(!store)notFound();return <main className="mx-auto max-w-6xl p-6"><h1 className="mb-6 text-3xl font-bold">{store.name}</h1><form className="mb-6 flex flex-wrap gap-3"><Input className="sm:w-64" name="q" placeholder="Buscar produto" defaultValue={q}/><select name="categoria" aria-label="Categoria" defaultValue={category} className="rounded border border-border p-2"><option value="">Todas as categorias</option>{store.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><Button>Buscar</Button></form><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{store.products.map(p=><Card key={p.id}>{p.imageUrl&&<img src={p.imageUrl} alt={p.name} className="mb-3 h-48 w-full rounded object-cover" referrerPolicy="no-referrer"/>}<h2 className="font-bold">{p.name}</h2><p>{Number(p.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p><Link className="text-primary underline" href={`/catalogo/${slug}/${p.id}`}>Ver detalhes</Link></Card>)}</div>{!store.products.length&&<p>Nenhum produto encontrado.</p>}</main>;}
+import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { CatalogSearch } from "@/components/catalog-search";
+
+type PageProps = {
+  params: Promise<{
+    slug: string;
+  }>;
+};
+
+export default async function Page({ params }: PageProps) {
+  const { slug } = await params;
+
+  const store = await prisma.store.findUnique({
+    where: {
+      slug,
+    },
+
+    include: {
+      categories: {
+        orderBy: {
+          name: "asc",
+        },
+      },
+
+      products: {
+        where: {
+          status: "PUBLISHED",
+        },
+
+        orderBy: [
+          {
+            createdAt: "asc",
+          },
+          {
+            id: "asc",
+          },
+        ],
+
+        include: {
+          category: true,
+        },
+      },
+    },
+  });
+
+  if (!store) {
+    notFound();
+  }
+
+  const products = store.products.map((product) => ({
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    price: Number(product.price),
+    imageUrl: product.imageUrl,
+    categoryId: product.categoryId,
+    categoryName: product.category.name,
+  }));
+
+  const categories = store.categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+  }));
+
+  return (
+    <main className="mx-auto max-w-6xl p-6">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">
+          {store.name}
+        </h1>
+
+        <p className="mt-2 text-muted-foreground">
+          Confira nossos produtos e encontre o que procura.
+        </p>
+      </div>
+
+      <CatalogSearch
+        slug={slug}
+        products={products}
+        categories={categories}
+      />
+    </main>
+  );
+}

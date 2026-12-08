@@ -24,13 +24,14 @@
     "sonner": "^2.0.0"
   },
   "devDependencies": {
-    "prisma": "6.19.0",
-    "typescript": "^5.8.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/bun": "^1.4.5",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.0",
+    "prisma": "6.19.0",
     "tailwindcss": "^4.1.0",
-    "@tailwindcss/postcss": "^4.1.0",
-    "postcss": "^8.5.0"
+    "typescript": "^5.8.0"
   }
 }

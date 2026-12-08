@@ -1,91 +1,137 @@
+// ==========================================
+// CONFIGURAÇÕES DO PRISMA
+// ==========================================
+
 generator client {
- provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
+
 datasource db {
- provider = "postgresql"
- url = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
+
+// ==========================================
+// AUTENTICAÇÃO - BETTER AUTH
+// ==========================================
+
 model User {
- id String @id
- name String
- email String @unique
- emailVerified Boolean @default(false)
- image String?
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- sessions Session[]
- accounts Account[]
- store Store?
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  store    Store?
 }
+
 model Session {
- id String @id
- expiresAt DateTime
- token String @unique
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- ipAddress String?
- userAgent String?
- userId String
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
 model Account {
- id String @id
- accountId String
- providerId String
- userId String
- user User @relation(fields:[userId],references:[id],onDelete:Cascade)
- accessToken String?
- refreshToken String?
- idToken String?
- accessTokenExpiresAt DateTime?
- refreshTokenExpiresAt DateTime?
- scope String?
- password String?
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
+  id                    String    @id
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
 model Verification {
- id String @id
- identifier String
- value String
- expiresAt DateTime
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
+
+// ==========================================
+// LOJA
+// ==========================================
+
 model Store {
- id String @id @default(cuid())
- userId String @unique
- user User @relation(fields:[userId],references:[id])
- name String
- slug String @unique
- createdAt DateTime @default(now())
- categories Category[]
- products Product[]
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  categories Category[]
+  products   Product[]
 }
+
+// ==========================================
+// CATEGORIAS
+// ==========================================
+
 model Category {
- id String @id @default(cuid())
- storeId String
- store Store @relation(fields:[storeId],references:[id])
- name String
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
- products Product[]
- @@unique([storeId,name])
- @@unique([id,storeId])
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  storeId String
+  store   Store @relation(fields: [storeId], references: [id])
+
+  products Product[]
+
+  @@unique([storeId, name])
+  @@unique([id, storeId])
 }
+
+// ==========================================
+// PRODUTOS
+// ==========================================
+
 model Product {
- id String @id @default(cuid())
- storeId String
- store Store @relation(fields:[storeId],references:[id])
- categoryId String
- category Category @relation(fields:[categoryId,storeId],references:[id,storeId],onDelete:Restrict)
- name String
- description String
- price Decimal @db.Decimal(10,2)
- imageUrl String?
- status ProductStatus @default(DRAFT)
+  id          String        @id @default(cuid())
+  name        String
+  description String
+  price       Decimal       @db.Decimal(10, 2)
+  imageUrl    String?
+  status      ProductStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  storeId String
+  store   Store @relation(fields: [storeId], references: [id])
+
+  categoryId String
+  category   Category @relation(fields: [categoryId, storeId], references: [id, storeId], onDelete: Restrict)
 }
+
+// ==========================================
+// ENUMERAÇÕES
+// ==========================================
+
 enum ProductStatus {
- DRAFT
- PUBLISHED
+  DRAFT
+  PUBLISHED
 }
